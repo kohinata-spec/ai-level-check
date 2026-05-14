@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIレベル診断 | NC AI勉強会</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0f;
+    --bg2: #161618;
+    --bg3: #1e1e21;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0eeeb;
+    --text2: #888784;
+    --text3: #555452;
+    --purple: #8b7cf8;
+    --purple-light: #b8aefc;
+    --purple-dim: rgba(139,124,248,0.12);
+    --purple-glow: rgba(139,124,248,0.25);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.1);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans JP', sans-serif;
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── NAME SCREEN ── */
+  #screen-name {
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+  #screen-name::before {
+    content: '';
+    position: absolute;
+    top: -200px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(ellipse, rgba(139,124,248,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .name-inner { max-width: 420px; width: 100%; text-align: center; position: relative; z-index: 1; }
+  .eyebrow {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--purple);
+    margin-bottom: 1.5rem;
+  }
+  .hero-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 8vw, 56px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+  }
+  .hero-title span { color: var(--purple); }
+  .hero-sub {
+    font-size: 14px;
+    color: var(--text2);
+    margin-bottom: 2.5rem;
+    line-height: 1.7;
+  }
+  .input-wrap { position: relative; margin-bottom: 12px; }
+  .input-wrap input {
+    width: 100%;
+    padding: 14px 18px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    color: var(--text);
+    font-size: 15px;
+    font-family: 'Noto Sans JP', sans-serif;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  .input-wrap input:focus {
+    border-color: var(--purple);
+    box-shadow: 0 0 0 3px var(--purple-dim);
+  }
+  .input-wrap input::placeholder { color: var(--text3); }
+  .btn-start {
+    width: 100%;
+    padding: 14px;
+    background: var(--purple);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .btn-start:hover { opacity: 0.88; }
+  .btn-start:active { transform: scale(0.98); }
+  .btn-start:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  /* ── CHECK SCREEN ── */
+  #screen-check { padding: 0; }
+  .check-header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(14,14,15,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+  }
+  .check-header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .user-pill {
+    font-size: 12px;
+    color: var(--purple-light);
+    background: var(--purple-dim);
+    border: 1px solid rgba(139,124,248,0.2);
+    padding: 4px 12px;
+    border-radius: 99px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+  }
+  .tab-row { display: flex; gap: 6px; }
+  .tab-btn {
+    flex: 1;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn.active {
+    background: var(--purple-dim);
+    border-color: var(--purple);
+    color: var(--purple-light);
+  }
+
+  .check-body { padding: 1.5rem; max-width: 640px; margin: 0 auto; width: 100%; }
+
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1.5rem;
+  }
+  .progress-track {
+    flex: 1;
+    height: 4px;
+    background: var(--bg3);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--purple);
+    border-radius: 99px;
+    transition: width 0.3s;
+  }
+  .progress-text { font-size: 12px; color: var(--text2); font-family: 'Syne', sans-serif; font-weight: 600; white-space: nowrap; }
+
+  .cat-block { margin-bottom: 2rem; }
+  .cat-label {
+    font-size: 10px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 12px;
+    border-radius: 8px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    transition: background 0.12s;
+    border: 1px solid transparent;
+  }
+  .check-item:hover { background: var(--bg3); }
+  .check-item.checked {
+    background: var(--purple-dim);
+    border-color: rgba(139,124,248,0.2);
+  }
+  .chk {
+    width: 18px; height: 18px; min-width: 18px;
+    border-radius: 5px;
+    border: 1.5px solid var(--border2);
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 2px;
+    transition: all 0.15s;
+  }
+  .check-item.checked .chk {
+    background: var(--purple);
+    border-color: var(--purple);
+  }
+  .chk svg { display: none; }
+  .check-item.checked .chk svg { display: block; }
+  .check-item p { font-size: 13px; color: var(--text); line-height: 1.55; }
+  .check-item.checked p { color: var(--purple-light); }
+
+  .mini-result {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin: 1.25rem 0;
+  }
+  .mini-result.reached {
+    background: var(--purple-dim);
+    border-color: rgba(139,124,248,0.3);
+  }
+  .mini-title { font-size: 15px; font-weight: 700; font-family: 'Syne', sans-serif; color: var(--text2); }
+  .mini-result.reached .mini-title { color: var(--purple-light); }
+  .mini-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+  .mini-result.reached .mini-sub { color: var(--purple); }
+
+  .btn-submit {
+    width: 100%;
+    padding: 14px;
+    background: var(--purple);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    margin-top: 0.5rem;
+    margin-bottom: 2rem;
+    transition: opacity 0.15s;
+  }
+  .btn-submit:hover { opacity: 0.88; }
+
+  /* ── RESULT SCREEN ── */
+  #screen-result { padding: 1.5rem; align-items: center; }
+  .result-inner { max-width: 520px; width: 100%; }
+
+  .result-card {
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .result-card.lv4 { background: var(--purple-dim); border: 1px solid rgba(139,124,248,0.3); }
+  .result-card.lv3 { background: var(--green-dim); border: 1px solid rgba(74,222,128,0.2); }
+  .result-card.lv2 { background: var(--amber-dim); border: 1px solid rgba(251,191,36,0.2); }
+
+  .result-glow {
+    position: absolute; top: -60px; left: 50%; transform: translateX(-50%);
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .lv4 .result-glow { background: radial-gradient(ellipse, rgba(139,124,248,0.3) 0%, transparent 70%); }
+  .lv3 .result-glow { background: radial-gradient(ellipse, rgba(74,222,128,0.25) 0%, transparent 70%); }
+  .lv2 .result-glow { background: radial-gradient(ellipse, rgba(251,191,36,0.2) 0%, transparent 70%); }
+
+  .result-who { font-size: 13px; color: var(--text2); margin-bottom: 6px; position: relative; }
+  .result-level-big {
+    font-family: 'Syne', sans-serif;
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    margin-bottom: 8px;
+    position: relative;
+  }
+  .lv4 .result-level-big { color: var(--purple-light); }
+  .lv3 .result-level-big { color: var(--green); }
+  .lv2 .result-level-big { color: var(--amber); }
+
+  .result-label { font-size: 13px; font-weight: 700; font-family: 'Syne', sans-serif; letter-spacing: 0.06em; margin-bottom: 10px; position: relative; }
+  .lv4 .result-label { color: var(--purple); }
+  .lv3 .result-label { color: var(--green); }
+  .lv2 .result-label { color: var(--amber); }
+
+  .result-desc-text { font-size: 13px; color: var(--text2); line-height: 1.65; position: relative; }
+
+  .score-row { display: flex; gap: 10px; margin-top: 14px; position: relative; }
+  .score-box {
+    flex: 1;
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+  .score-label { font-size: 10px; color: var(--text3); font-family: 'Syne', sans-serif; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+  .score-val { font-size: 20px; font-weight: 700; font-family: 'Syne', sans-serif; color: var(--text); margin-top: 2px; }
+
+  .share-hint {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+  .share-hint p { font-size: 13px; color: var(--text2); }
+  .share-hint strong { color: var(--text); font-weight: 700; }
+
+  .btn-back {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: 'Syne', sans-serif;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-back:hover { background: var(--bg3); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .screen.active > * { animation: fadeUp 0.4s ease both; }
+  .screen.active > *:nth-child(2) { animation-delay: 0.05s; }
+  .screen.active > *:nth-child(3) { animation-delay: 0.1s; }
+</style>
+</head>
+<body>
+
+<!-- NAME -->
+<div id="screen-name" class="screen active">
+  <div class="name-inner">
+    <div class="eyebrow">NC AI勉強会 2025.05</div>
+    <h1 class="hero-title">AI<span>レベル</span><br>診断</h1>
+    <p class="hero-sub">自分の現在地を確認しよう。<br>Lv.3・Lv.4のチェックシートを答えると、今どのレベルかわかるよ。</p>
+    <div class="input-wrap">
+      <input type="text" id="nickname-input" placeholder="ニックネームを入力" maxlength="20" oninput="checkName()">
+    </div>
+    <button class="btn-start" id="start-btn" onclick="startCheck()" disabled>診断スタート →</button>
+  </div>
+</div>
+
+<!-- CHECK -->
+<div id="screen-check" class="screen">
+  <div class="check-header">
+    <div class="check-header-top">
+      <div class="user-pill" id="user-pill">…</div>
+      <div style="font-size:12px; color:var(--text3); font-family:'Syne',sans-serif;">両方チェックしてね</div>
+    </div>
+    <div class="tab-row">
+      <button class="tab-btn active" id="tab-lv3" onclick="switchTab('lv3',this)">Lv.3 チェック</button>
+      <button class="tab-btn" id="tab-lv4" onclick="switchTab('lv4',this)">Lv.4 チェック</button>
+    </div>
+  </div>
+
+  <div class="check-body">
+
+    <!-- LV3 -->
+    <div id="sheet-lv3">
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="bar-lv3" style="width:0%"></div></div>
+        <div class="progress-text" id="count-lv3">0 / 10</div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">ツール知識</div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>Claude・ChatGPT・Geminiなど複数のAIを知っていて、目的によって使い分けたことがある</p></div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">プロンプト設計</div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>「役割・背景・依頼内容・出力形式」を意識してプロンプトを書いている</p></div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>うまくいかないとき、言い方を変えてもう一度試せる</p></div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>よく使うプロンプトをメモやテンプレートとして保存している</p></div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">出力の評価・編集力</div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>AIの出力をそのままコピペせず、内容を確認・修正してから使っている</p></div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>AIが間違えた・おかしいと気づいて、修正したり別の聞き方をした経験がある</p></div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">業務への活用実績</div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>文章作成・要約・調査など、複数の業務シーンでAIを活用している</p></div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>「AIを使ったら解決できた」という業務での成功体験が3つ以上ある</p></div>
+        <div class="check-item" onclick="toggle(this,'lv3')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>AIを使って、以前より速く・質の高いアウトプットが出せていると実感できる</p></div>
+      </div>
+
+      <div class="mini-result" id="mini-lv3">
+        <div class="mini-title" id="mini-title-lv3">チェックを進めると判定が出るよ</div>
+        <div class="mini-sub" id="mini-sub-lv3">8 / 10項目以上でLv.3到達</div>
+      </div>
+    </div>
+
+    <!-- LV4 -->
+    <div id="sheet-lv4" style="display:none">
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="bar-lv4" style="width:0%"></div></div>
+        <div class="progress-text" id="count-lv4">0 / 13</div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">ツールの選定・習熟</div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>Gemini・ChatGPT・Claudeをそれぞれの得意不得意まで理解した上で、意図的に使い分けられる</p></div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>画像生成・音声・特化型AIなど、目的に合わせて社内推奨外のツールも使いこなせる</p></div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>ツールを選ぶとき「精度・コスト・セキュリティ」など自分なりの基準を持っている</p></div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>新しいAIツールや機能が出たとき、自分で調べて実際に試したことがある</p></div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">再現性のある効率化</div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>繰り返し発生する業務をAIを使って半自動化・テンプレート化できている</p></div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>Make・Zapier・NotionオートメーションなどでAIと他サービスを連携させたことがある</p></div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">業務プロセスへの組み込み</div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>AIを使うことが日常の業務フローに組み込まれていて、意識しなくても自然に使っている</p></div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>AI活用の結果、業務時間・品質・コストのどれかで目に見える改善を実感している</p></div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">創造性・アウトプット品質</div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>AIとの対話で、自分一人では思いつかなかったアイデアや戦略を生み出した経験がある</p></div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>AI活用の成果物（企画書・分析・提案資料など）が社内外で評価されたことがある</p></div>
+      </div>
+
+      <div class="cat-block">
+        <div class="cat-label">学習・共有・組織への影響</div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>NineCraftやニュースなどでAIの最新情報を定期的に収集し、業務に活かせるか自分で判断できる</p></div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>自分の使い方や便利な活用法を同僚に話したり共有したことがある</p></div>
+        <div class="check-item" onclick="toggle(this,'lv4')"><div class="chk"><svg width="10" height="10" viewBox="0 0 10 10"><polyline points="1.5,5 4,7.5 8.5,2.5" fill="none" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p>自分が作ったAI活用の仕組みを他のメンバーも実際に使っている</p></div>
+      </div>
+
+      <div class="mini-result" id="mini-lv4">
+        <div class="mini-title" id="mini-title-lv4">チェックを進めると判定が出るよ</div>
+        <div class="mini-sub" id="mini-sub-lv4">11 / 13項目以上でLv.4到達</div>
+      </div>
+    </div>
+
+    <button class="btn-submit" onclick="showResult()">結果を見る →</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="screen-result" class="screen">
+  <div class="result-inner">
+    <div class="result-card" id="result-card">
+      <div class="result-glow"></div>
+      <div class="result-who" id="result-who"></div>
+      <div class="result-level-big" id="result-level-big"></div>
+      <div class="result-label" id="result-label"></div>
+      <div class="result-desc-text" id="result-desc-text"></div>
+      <div class="score-row">
+        <div class="score-box"><div class="score-label">Lv.3 スコア</div><div class="score-val" id="score-lv3"></div></div>
+        <div class="score-box"><div class="score-label">Lv.4 スコア</div><div class="score-val" id="score-lv4"></div></div>
+      </div>
+    </div>
+
+    <div class="share-hint">
+      <p>この画面をスクショして<br><strong>チームに共有しよう！</strong></p>
+    </div>
+
+    <button class="btn-back" onclick="goBack()">← チェックシートに戻る</button>
+  </div>
+</div>
+
+<script>
+  const counts = { lv3: 0, lv4: 0 };
+  const totals = { lv3: 10, lv4: 13 };
+  const thresholds = { lv3: 8, lv4: 11 };
+  let nickname = '';
+
+  function checkName() {
+    const v = document.getElementById('nickname-input').value.trim();
+    document.getElementById('start-btn').disabled = v.length === 0;
+  }
+
+  function startCheck() {
+    nickname = document.getElementById('nickname-input').value.trim();
+    if (!nickname) return;
+    document.getElementById('user-pill').textContent = nickname;
+    showScreen('screen-check');
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function switchTab(level, btn) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('sheet-lv3').style.display = level === 'lv3' ? 'block' : 'none';
+    document.getElementById('sheet-lv4').style.display = level === 'lv4' ? 'block' : 'none';
+  }
+
+  function toggle(el, level) {
+    const was = el.classList.contains('checked');
+    el.classList.toggle('checked');
+    counts[level] += was ? -1 : 1;
+    updateProgress(level);
+  }
+
+  function updateProgress(level) {
+    const c = counts[level], t = totals[level], th = thresholds[level];
+    const pct = Math.round(c / t * 100);
+    document.getElementById('bar-' + level).style.width = pct + '%';
+    document.getElementById('count-' + level).textContent = c + ' / ' + t;
+    const mini = document.getElementById('mini-' + level);
+    const title = document.getElementById('mini-title-' + level);
+    const sub = document.getElementById('mini-sub-' + level);
+    if (c >= th) {
+      mini.classList.add('reached');
+      title.textContent = level === 'lv3' ? 'Lv.3 到達！' : 'Lv.4 到達！';
+      sub.textContent = 'おめでとう！Lv.4もチェックしてみよう';
+    } else if (c >= th - 2) {
+      mini.classList.remove('reached');
+      title.textContent = 'あと' + (th - c) + '項目で到達！';
+      sub.textContent = 'もう少し！';
+    } else {
+      mini.classList.remove('reached');
+      title.textContent = c + ' / ' + t + ' 項目チェック済み';
+      sub.textContent = level === 'lv3' ? '8 / 10項目以上でLv.3到達' : '11 / 13項目以上でLv.4到達';
+    }
+  }
+
+  function showResult() {
+    const lv4 = counts.lv4 >= thresholds.lv4;
+    const lv3 = counts.lv3 >= thresholds.lv3;
+
+    let cls, big, label, desc;
+    if (lv4) {
+      cls = 'lv4'; big = 'Lv.4'; label = '自動化・連携で業務を変えられる';
+      desc = '再現性のある仕組みを作って、業務そのものを変えられる状態。社内の先導役として活躍できるレベル！';
+    } else if (lv3) {
+      cls = 'lv3'; big = 'Lv.3'; label = '複数ツールを使い分け、成果が出ている';
+      desc = '用途によってツールを使い分け、AIが業務の質とスピードに明確に貢献している状態。半期ゴールに到達してるよ！';
+    } else {
+      cls = 'lv2'; big = 'Lv.2'; label = '1つのツールを日常的に使いこなせている';
+      desc = '基本活用はしっかりできてる！次はツールの使い分けと成功体験を増やすことがカギ。6〜7月で一緒にLv.3を目指そう。';
+    }
+
+    const card = document.getElementById('result-card');
+    card.className = 'result-card ' + cls;
+    document.getElementById('result-who').textContent = nickname + ' さんの結果';
+    document.getElementById('result-level-big').textContent = big;
+    document.getElementById('result-label').textContent = label;
+    document.getElementById('result-desc-text').textContent = desc;
+    document.getElementById('score-lv3').textContent = counts.lv3 + '/' + totals.lv3;
+    document.getElementById('score-lv4').textContent = counts.lv4 + '/' + totals.lv4;
+
+    showScreen('screen-result');
+  }
+
+  function goBack() {
+    showScreen('screen-check');
+  }
+</script>
+</body>
+</html>
